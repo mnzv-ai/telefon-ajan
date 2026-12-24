@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Tunel adresini Cloudflare KV'ye yazar (workers.dev engellense bile api.cloudflare.com uzerinden)
+U="$1"; . ~/.tajan/ayar
+R=$(curl -s -m 20 -XPUT "https://api.cloudflare.com/client/v4/accounts/$ACC/storage/kv/namespaces/$KV/values/url" \
+  -H "Authorization: Bearer $(cat ~/.tajan/cftoken)" -H 'content-type: text/plain' --data "$U")
+echo "$R" | grep -q '"success":true' && echo ok-api || echo "api-hata:$(echo "$R" | head -c 160)"

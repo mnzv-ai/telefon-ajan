@@ -1,0 +1,22 @@
+TelefonAjan Lisansi (Sadece Claude) — Surum 1.0
+Telif hakki (c) 2026 mnzv
+
+Bu yazilimi kisisel ve ticari olmayan amaclarla ucretsiz kurabilir, kullanabilir ve
+kendi ihtiyaciniz icin degistirebilirsiniz; su kosullarla:
+
+1. Yazilim yalnizca Anthropic'in Claude urunleriyle (Claude uygulamalari, Claude Code,
+   Claude API) birlikte kullanilabilir. Baska bir yapay zeka servisi, modeli veya
+   ajaniyla kullanmak, ya da buna izin verecek sekilde degistirmek (or. "sadece Claude"
+   filtresini kaldirip baska bir servise baglamak) yasaktir.
+2. Yazilimi veya degistirilmis bir kopyasini dagitirsaniz bu lisansi ve telif bildirimini
+   aynen koruyacak, kaynaga (https://github.com/mnzv-ai/telefon-ajan) baglanti vereceksiniz.
+3. Ticari kullanim veya satis icin yazili izin gerekir.
+
+YAZILIM "OLDUGU GIBI" SUNULUR; HICBIR GARANTI VERILMEZ. Yazilimin kullanimindan dogan
+hicbir zarardan yazar sorumlu tutulamaz.
+
+---
+English summary: Free for personal, non-commercial use and modification, ONLY together with
+Anthropic's Claude products. Using it with any other AI service, or modifying it to allow
+that, is not permitted. Redistribution must keep this license and link to the source.
+Commercial use requires written permission. Provided "as is", without warranty.

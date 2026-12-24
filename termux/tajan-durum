@@ -1,0 +1,3 @@
+#!/data/data/com.termux/files/usr/bin/bash
+for p in tajan-bekci tajan/server.py "cloudflared tunnel"; do pgrep -f "$p" >/dev/null && echo "[calisiyor] $p" || echo "[KAPALI]    $p"; done
+echo "--- son kayitlar"; tail -5 ~/.tajan/bekci.log 2>/dev/null

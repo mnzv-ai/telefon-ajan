@@ -1,0 +1,7 @@
+{
+  "name": "mnzv",
+  "owner": { "name": "mnzv" },
+  "plugins": [
+    { "name": "telefon-ajan", "source": "./plugin", "description": "Claude'un Android telefonunu kullanmasi (TelefonAjan)" }
+  ]
+}

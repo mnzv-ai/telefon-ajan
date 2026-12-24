@@ -1,0 +1,10 @@
+{
+  "name": "telefon-ajan",
+  "version": "0.1.0",
+  "description": "Claude'un Android telefonunu bilgisayarsiz ve root'suz kullanmasi: ekrani gorur, dokunur, yazar, uygulama acar (TelefonAjan MCP baglayicisi ile).",
+  "author": { "name": "mnzv" },
+  "homepage": "https://github.com/mnzv-ai/telefon-ajan",
+  "repository": "https://github.com/mnzv-ai/telefon-ajan",
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": ["android", "telefon", "mcp", "termux", "shizuku", "taobao"]
+}

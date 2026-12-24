@@ -1,0 +1,3 @@
+#!/data/data/com.termux/files/usr/bin/bash
+pkill -f tajan-bekci; nohup bash ~/bin/tajan-bekci >/dev/null 2>&1 &
+echo "TelefonAjan basladi. 1-2 dk icinde hazir. Durum: tajan-durum"

@@ -1,0 +1,28 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Sunucuyu ve tuneli ayakta tutar. Disaridan kendi adresine istek ATMAZ
+# (bazi saglayicilar trycloudflare/workers.dev'i engelliyor; tunel yine de calisir).
+T=$(cat ~/.tajan/token); L=http://127.0.0.1:8765/mcp/$T
+B='{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"current_app","arguments":{}}}'
+G=~/.tajan/bekci.log; TL=~/.tajan/tunnel.log
+log(){ echo "$(date '+%F %T') $*" >> $G; tail -n 300 $G > $G.t && mv $G.t $G; }
+termux-wake-lock 2>/dev/null
+sunucu(){ pkill -f tajan/server.py; sleep 1; nohup python ~/.tajan/server.py >> ~/.tajan/server.log 2>&1 & sleep 3; log sunucu; }
+tunel(){
+ while true; do
+  pkill -f "cloudflared tunnel"; sleep 1; rm -f $TL; U=""
+  nohup cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:8765 > $TL 2>&1 &
+  for i in $(seq 60); do U=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' $TL | grep -v '//api\.' | head -1); [ -n "$U" ] && break; sleep 1; done
+  if [ -z "$U" ]; then
+   if grep -q 429 $TL; then log "tunel: Cloudflare sinirina takildi (429), 15 dk bekliyor"; W=900
+   else log "tunel acilamadi, 10 dk bekliyor"; W=600; fi
+   pkill -f "cloudflared tunnel"; sleep $W; continue
+  fi
+  sleep 8; R=$(bash ~/bin/tajan-kayit "$U"); log "tunel $U kayit=$R"; return
+ done
+}
+log "bekci basladi"; sunucu; tunel; K=0
+while true; do sleep 30
+ curl -s -m 40 -XPOST $L -H 'content-type: application/json' -d "$B" | grep -q Ekran || sunucu
+ pgrep -f "cloudflared tunnel" >/dev/null || { log "cloudflared kapandi"; tunel; continue; }
+ K=$((K+1)); [ $K -ge 20 ] && { K=0; R=$(bash ~/bin/tajan-kayit "$U"); case "$R" in ok*) ;; *) log "yeniden kayit: $R";; esac; }
+done
