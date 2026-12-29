@@ -100,3 +100,14 @@ Telefon yeniden başladıysa önce Shizuku'yu başlat, sonra `tajan-baslat`.
 Lets Claude (or any MCP client) operate your Android phone with no PC and no root: Termux runs a tiny MCP server, Shizuku provides shell input/screencap, a Cloudflare quick tunnel exposes it, and a Worker + KV gives a stable URL. The phone writes the tunnel URL straight to Cloudflare's API, so it still works where ISPs block `workers.dev` and `trycloudflare.com`. Follow steps 1–7 above. The connector URL grants full control of the phone, so keep it secret.
 
 Lisans: TelefonAjan Lisansı (sadece Claude ile, kişisel kullanım). Ayrıntı: LICENSE
+
+## APK sürümü (deneme, `apk` dalı)
+
+Termux, Shizuku ve tünel gerektirmeyen Android uygulaması.
+
+- `android/` — Kotlin uygulaması. Ekranı okuma, dokunma ve ekran görüntüsü Android erişilebilirlik servisiyle yapılır (Android 11+).
+- `worker-v2/` — Cloudflare Worker + Durable Object. Telefon `wss://.../ws/<TOKEN>` adresine kendisi bağlanır; Claude bağlayıcısı `https://.../mcp/<TOKEN>` adresini kullanır. Arada tünel yoktur.
+- Derleme ve yükleme GitHub Actions ile yapılır (`.github/workflows/apk.yml`, `worker-v2.yml`). Gerekli sırlar: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TAJAN_V2_HASH` (token'ın SHA-256'sı), `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASS`.
+- Son APK: Releases → `apk-son`.
+
+Kurulum: APK'yı yükle → uygulamada adres (`https://telefon-ajan-v2.<alt-alan>.workers.dev`) ve token'ı gir → "Erişilebilirlik iznini aç" → "Pil kısıtlamasını kaldır" → Claude'da özel bağlayıcı olarak `.../mcp/<TOKEN>` adresini ekle.
