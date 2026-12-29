@@ -120,4 +120,4 @@ Güvenlik: Worker sadece token'ın SHA-256 özetini saklar; `/mcp` sadece Claude
 
 - `android/` — Kotlin uygulaması (erişilebilirlik servisi: ekran okuma, dokunma, ekran görüntüsü, Çince/Türkçe yazma).
 - `worker-v2/` — Worker + Durable Object (kurulum sayfası, WebSocket aktarıcı). Yerel test: `cd worker-v2 && npm i && npx wrangler dev`.
-- GitHub Actions: `apk.yml` APK'yı derler ve `apk-son` sürümüne koyar; `worker-v2.yml` (elle çalıştırılır) geliştiricinin kendi Worker'ını yükler. Sırlar: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, isteğe bağlı `TAJAN_V2_HASH`, `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASS`.
+- GitHub Actions: `apk.yml` APK'yı derler ve `apk-son` sürümüne koyar (Worker kodu APK'nın içine gömülür). Sırlar: `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASS`.
