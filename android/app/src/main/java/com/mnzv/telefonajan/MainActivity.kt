@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     private lateinit var adimlar: List<Adim>
     private lateinit var baglantiDurumu: TextView
     private lateinit var elleKutu: LinearLayout
+    private lateinit var kurKutu: LinearLayout
     private lateinit var adres: EditText
     private lateinit var token: EditText
     private val ana = Handler(Looper.getMainLooper())
@@ -46,6 +47,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         disardanAyar(intent)
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED)
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
 
         val kok = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(p, p * 2, p, p * 2) }
         kok.addView(yazi("TelefonAjan", 28f, kalin = true))
@@ -54,8 +57,9 @@ class MainActivity : Activity() {
         kok.addView(baglantiDurumu)
 
         adimlar = listOf(
-            adim(kok, "Bağlantıyı al", "Sunucunun kurulum sayfasında \"Telefonda aç\"a dokun ya da QR kodu kamerayla okut.", "Elle gir") {
-                elleKutu.visibility = if (elleKutu.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            adim(kok, "Sunucunu kur", "Ücretsiz Cloudflare hesabına kendi sunucun kurulur (GitHub gerekmez). Sunucun zaten varsa kurulum sayfasındaki \"Telefonda aç\"a dokun ya da QR'ı okut.", "Sunucumu kur") {
+                elleKutu.visibility = View.GONE
+                kurKutu.visibility = if (kurKutu.visibility == View.VISIBLE) View.GONE else View.VISIBLE
             },
             adim(kok, "Kısıtlı ayarlara izin ver", "Android 13 ve üstünde gerekli: açılan sayfada sağ üstteki ⋮ menüsünden \"Kısıtlı ayarlara izin ver\"i seç, sonra geri dön.", "Uygulama bilgisini aç") {
                 startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
@@ -90,6 +94,52 @@ class MainActivity : Activity() {
             }
         })
         kok.addView(elleKutu, 6) // 1. adimin dugmesinin hemen altina
+
+        kurKutu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; visibility = View.GONE; setPadding(0, p / 2, 0, 0) }
+        kurKutu.addView(yazi("a) Cloudflare hesabın yoksa ücretsiz aç (dash.cloudflare.com).\n" +
+            "b) Aşağıdaki butonla anahtar sayfasını aç. İzinler hazır gelmezse \"Edit Cloudflare Workers\" şablonunu seç, " +
+            "bölge kısmında \"All zones\" seç. Devam → Oluştur → anahtarı kopyala.\n" +
+            "c) Anahtarı buraya yapıştır ve Kur'a bas. Anahtar telefonda saklanmaz; istersen kurulumdan sonra Cloudflare'den silebilirsin.", 14f, soluk = true))
+        kurKutu.addView(Button(this).apply {
+            text = "Cloudflare anahtar sayfasını aç"; isAllCaps = false
+            setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SunucuKurulum.ANAHTAR_SAYFASI))) }
+        })
+        val cfAnahtar = EditText(this).apply {
+            setSingleLine(); hint = "Cloudflare API anahtarı"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        kurKutu.addView(cfAnahtar)
+        val kurDurum = yazi("", 14f)
+        val kurDugme = Button(this).apply { text = "Kur"; isAllCaps = false }
+        kurDugme.setOnClickListener {
+            val a = cfAnahtar.text.toString()
+            kurDugme.isEnabled = false
+            Thread {
+                val sonuc = try {
+                    val adres = SunucuKurulum(this@MainActivity) { m -> runOnUiThread { kurDurum.text = m } }.kur(a)
+                    "✅ Kuruldu: $adres\nŞimdi aşağıdaki izin adımlarını tamamla, en sonda \"Adresi kopyala\" ile Claude'a ekle." +
+                        "\n(Daha önce kurduysan anahtar yenilendi: Claude'daki bağlayıcı adresini de güncelle.)"
+                } catch (e: Exception) {
+                    "❌ ${e.message}"
+                }
+                runOnUiThread {
+                    kurDurum.text = sonuc
+                    kurDugme.isEnabled = true
+                    if (sonuc.startsWith("✅")) {
+                        cfAnahtar.setText("")
+                        adres.setText(Ayarlar.adres(this@MainActivity)); token.setText(Ayarlar.token(this@MainActivity))
+                        AjanService.aktif?.yenidenBaslat()
+                    }
+                }
+            }.start()
+        }
+        kurKutu.addView(kurDugme)
+        kurKutu.addView(kurDurum)
+        kurKutu.addView(Button(this).apply {
+            text = "Sunucum var, bağlantıyı elle gir"; isAllCaps = false
+            setOnClickListener { elleKutu.visibility = if (elleKutu.visibility == View.VISIBLE) View.GONE else View.VISIBLE }
+        })
+        kok.addView(kurKutu, 6)
 
         kok.addView(yazi("Sürüm ${surum()}", 12f, soluk = true).also { it.setPadding(0, p * 2, 0, 0) })
 

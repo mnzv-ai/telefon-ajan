@@ -5,3 +5,4 @@ baglanti.txt
 cftoken
 node_modules/
 token
+android/app/src/main/assets/worker.js

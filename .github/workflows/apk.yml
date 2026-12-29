@@ -3,7 +3,7 @@ name: APK
 on:
   push:
     branches: [apk]
-    paths: ["android/**", ".github/workflows/apk.yml"]
+    paths: ["android/**", "worker-v2/src/**", ".github/workflows/apk.yml"]
   workflow_dispatch:
 
 permissions:
@@ -31,6 +31,10 @@ jobs:
           else
             echo "::warning::ANDROID_KEYSTORE_B64 yok, debug anahtariyla imzalaniyor"
           fi
+      - name: Worker kodunu uygulamaya koy (GitHub'siz kurulum icin)
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp worker-v2/src/index.js android/app/src/main/assets/worker.js
       - name: Derle
         env:
           VERSION_CODE: ${{ github.run_number }}

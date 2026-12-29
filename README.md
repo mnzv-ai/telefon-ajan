@@ -105,13 +105,14 @@ Lisans: TelefonAjan Lisansı (sadece Claude ile, kişisel kullanım). Ayrıntı:
 
 Telefon kendi Cloudflare Worker'ına WebSocket ile kendisi bağlanır; Claude da bağlayıcı olarak o Worker'a gelir. Termux, Shizuku, ADB ya da tünel gerekmez. Android 11 ve üstü.
 
-### Kurulum (4 adım, kod yok)
+### Kurulum (GitHub gerekmez)
 
-1. **Sunucunu kur:** [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mnzv-ai/telefon-ajan/tree/apk/worker-v2)
-   Ücretsiz Cloudflare hesabınla giriş yap, "Deploy"a bas. Sana `https://telefon-ajan-v2.<adın>.workers.dev` gibi bir adres verir.
-2. **Anahtarı oluştur:** Bu adresi hemen aç, "Anahtarı oluştur"a bas. Sayfa anahtarı **bir kez** gösterir ve kilitlenir (ilk açan sahibi olur; adresi kurar kurmaz aç).
-3. **Telefonu bağla:** [Son APK'yı](https://github.com/mnzv-ai/telefon-ajan/releases/tag/apk-son) telefona kur. Kurulum sayfasındaki "Telefonda aç"a dokun ya da QR kodu kamerayla okut. Uygulama sırayla izinleri ister: kısıtlı ayarlar (Android 13+), erişilebilirlik, pil, otomatik başlatma.
-4. **Claude'a ekle:** Claude → Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle. Adı "Telefon", adresi kurulum sayfasından (ya da uygulamadaki "Adresi kopyala"dan) yapıştır.
+1. [Son APK'yı](https://github.com/mnzv-ai/telefon-ajan/releases/tag/apk-son) telefona kur ve aç.
+2. **Sunucumu kur:** Ücretsiz bir Cloudflare hesabı aç. Uygulamadaki "Cloudflare anahtar sayfasını aç" ile bir API anahtarı oluştur (izinler: Workers Scripts – Edit, Account Settings – Read; ya da "Edit Cloudflare Workers" şablonu), uygulamaya yapıştır, "Kur"a bas. Uygulama sunucuyu senin hesabına kendisi yükler, gizli anahtarı telefonda üretir ve bağlanır. API anahtarı saklanmaz.
+3. **İzinler:** Uygulama sırayla ister: kısıtlı ayarlar (Android 13+), erişilebilirlik, pil, otomatik başlatma.
+4. **Claude'a ekle:** Uygulamada "Adresi kopyala" → Claude → Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle → yapıştır.
+
+**Alternatif (GitHub hesabın varsa):** [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mnzv-ai/telefon-ajan/tree/apk/worker-v2) → Worker adresini aç → "Anahtarı oluştur" → telefonda "Telefonda aç" ya da QR. (Cloudflare senin GitHub hesabında bu kodla bir depo açar; varsayılan olarak herkese açıktır, içinde gizli bilgi yoktur.)
 
 Güvenlik: Worker sadece token'ın SHA-256 özetini saklar; `/mcp` sadece Claude'un (Anthropic) giden IP adreslerinden kabul edilir. Anahtarı kaybedersen Worker'ı silip yeniden kur.
 
