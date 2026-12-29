@@ -1,0 +1,12 @@
+name = "telefon-ajan-v2"
+main = "src/index.js"
+compatibility_date = "2025-04-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "TELEFON"
+class_name = "Telefon"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Telefon"]

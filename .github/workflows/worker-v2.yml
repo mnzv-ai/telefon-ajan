@@ -1,0 +1,28 @@
+name: Worker v2
+
+on:
+  push:
+    branches: [apk]
+    paths: ["worker-v2/**", ".github/workflows/worker-v2.yml"]
+  workflow_dispatch:
+    inputs:
+      claude_only:
+        description: "Sadece Claude IP'lerine izin ver (1/0)"
+        default: "1"
+
+jobs:
+  yukle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Yukle
+        working-directory: worker-v2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HASH: ${{ secrets.TAJAN_V2_HASH }}
+          CO: ${{ github.event.inputs.claude_only || '1' }}
+        run: npx --yes wrangler@4 deploy --var "HASH:$HASH" --var "CLAUDE_ONLY:$CO"

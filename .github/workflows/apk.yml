@@ -1,0 +1,57 @@
+name: APK
+
+on:
+  push:
+    branches: [apk]
+    paths: ["android/**", ".github/workflows/apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Imza anahtari
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/imza.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/imza.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::ANDROID_KEYSTORE_B64 yok, debug anahtariyla imzalaniyor"
+          fi
+      - name: Derle
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: gradle -p android assembleRelease --no-daemon
+      - name: Adlandir
+        run: |
+          mkdir -p cikti
+          cp android/app/build/outputs/apk/release/*.apk "cikti/TelefonAjan-${{ github.run_number }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TelefonAjan-apk
+          path: cikti/*.apk
+      - name: Son surumu yayinla (on surum)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-son --yes --cleanup-tag || true
+          gh release create apk-son cikti/*.apk --target "${{ github.sha }}" --prerelease \
+            --title "TelefonAjan APK (deneme ${{ github.run_number }})" \
+            --notes "apk dalindan otomatik derleme. Kurulum: README'deki APK bolumu."
