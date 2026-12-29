@@ -1,5 +1,7 @@
-.tajan/
 *.log
-token
-cftoken
+.tajan/
+.wrangler/
 baglanti.txt
+cftoken
+node_modules/
+token

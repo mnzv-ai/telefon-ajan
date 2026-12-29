@@ -1,9 +1,7 @@
 name: Worker v2
 
+# Sadece elle calistirilir: canli Worker'i kod gonderince kendiliginden degistirmesin.
 on:
-  push:
-    branches: [apk]
-    paths: ["worker-v2/**", ".github/workflows/worker-v2.yml"]
   workflow_dispatch:
     inputs:
       claude_only:

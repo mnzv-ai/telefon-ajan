@@ -10,3 +10,6 @@ class_name = "Telefon"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Telefon"]
+
+[vars]
+CLAUDE_ONLY = "1"

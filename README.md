@@ -101,13 +101,22 @@ Lets Claude (or any MCP client) operate your Android phone with no PC and no roo
 
 Lisans: TelefonAjan Lisansı (sadece Claude ile, kişisel kullanım). Ayrıntı: LICENSE
 
-## APK sürümü (deneme, `apk` dalı)
+## APK sürümü (deneme, `apk` dalı) — tünelsiz, bilgisayarsız
 
-Termux, Shizuku ve tünel gerektirmeyen Android uygulaması.
+Telefon kendi Cloudflare Worker'ına WebSocket ile kendisi bağlanır; Claude da bağlayıcı olarak o Worker'a gelir. Termux, Shizuku, ADB ya da tünel gerekmez. Android 11 ve üstü.
 
-- `android/` — Kotlin uygulaması. Ekranı okuma, dokunma ve ekran görüntüsü Android erişilebilirlik servisiyle yapılır (Android 11+).
-- `worker-v2/` — Cloudflare Worker + Durable Object. Telefon `wss://.../ws/<TOKEN>` adresine kendisi bağlanır; Claude bağlayıcısı `https://.../mcp/<TOKEN>` adresini kullanır. Arada tünel yoktur.
-- Derleme ve yükleme GitHub Actions ile yapılır (`.github/workflows/apk.yml`, `worker-v2.yml`). Gerekli sırlar: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `TAJAN_V2_HASH` (token'ın SHA-256'sı), `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASS`.
-- Son APK: Releases → `apk-son`.
+### Kurulum (4 adım, kod yok)
 
-Kurulum: APK'yı yükle → uygulamada adres (`https://telefon-ajan-v2.<alt-alan>.workers.dev`) ve token'ı gir → "Erişilebilirlik iznini aç" → "Pil kısıtlamasını kaldır" → Claude'da özel bağlayıcı olarak `.../mcp/<TOKEN>` adresini ekle.
+1. **Sunucunu kur:** [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mnzv-ai/telefon-ajan/tree/apk/worker-v2)
+   Ücretsiz Cloudflare hesabınla giriş yap, "Deploy"a bas. Sana `https://telefon-ajan-v2.<adın>.workers.dev` gibi bir adres verir.
+2. **Anahtarı oluştur:** Bu adresi hemen aç, "Anahtarı oluştur"a bas. Sayfa anahtarı **bir kez** gösterir ve kilitlenir (ilk açan sahibi olur; adresi kurar kurmaz aç).
+3. **Telefonu bağla:** [Son APK'yı](https://github.com/mnzv-ai/telefon-ajan/releases/tag/apk-son) telefona kur. Kurulum sayfasındaki "Telefonda aç"a dokun ya da QR kodu kamerayla okut. Uygulama sırayla izinleri ister: kısıtlı ayarlar (Android 13+), erişilebilirlik, pil, otomatik başlatma.
+4. **Claude'a ekle:** Claude → Ayarlar → Bağlayıcılar → Özel bağlayıcı ekle. Adı "Telefon", adresi kurulum sayfasından (ya da uygulamadaki "Adresi kopyala"dan) yapıştır.
+
+Güvenlik: Worker sadece token'ın SHA-256 özetini saklar; `/mcp` sadece Claude'un (Anthropic) giden IP adreslerinden kabul edilir. Anahtarı kaybedersen Worker'ı silip yeniden kur.
+
+### Geliştirme
+
+- `android/` — Kotlin uygulaması (erişilebilirlik servisi: ekran okuma, dokunma, ekran görüntüsü, Çince/Türkçe yazma).
+- `worker-v2/` — Worker + Durable Object (kurulum sayfası, WebSocket aktarıcı). Yerel test: `cd worker-v2 && npm i && npx wrangler dev`.
+- GitHub Actions: `apk.yml` APK'yı derler ve `apk-son` sürümüne koyar; `worker-v2.yml` (elle çalıştırılır) geliştiricinin kendi Worker'ını yükler. Sırlar: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, isteğe bağlı `TAJAN_V2_HASH`, `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASS`.
