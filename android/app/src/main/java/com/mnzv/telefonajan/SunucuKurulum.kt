@@ -60,15 +60,15 @@ class SunucuKurulum(private val c: Context, private val ilerleme: (String) -> Un
 
     /** Kurar ve worker adresini dondurur. Uzun surer: arka planda cagir. */
     fun kur(anahtarHam: String): String {
-        val anahtar = anahtarHam.trim()
-        if (anahtar.length < 20) throw Hata("API anahtarı eksik görünüyor.")
+        // Yapistirilan metinden anahtari ayikla: bosluk/gorunmez karakter, "Bearer " ya da
+        // Cloudflare'in gosterdigi curl ornegi yapistirilsa bile en uzun anahtar parcasini al.
+        val temiz = anahtarHam.replace(Regex("[\\u200B-\\u200D\\uFEFF]"), "")
+        val anahtar = Regex("[A-Za-z0-9_\\-]{30,}").findAll(temiz).map { it.value }.maxByOrNull { it.length }
+            ?: throw Hata("API anahtarı bulunamadı. Cloudflare'de \"Kopyala\" ile sadece anahtarı kopyalayıp yapıştır.")
 
-        ilerleme("Anahtar doğrulanıyor…")
-        val dogrula = istek(anahtar, "GET", "/user/tokens/verify")
-        if (!dogrula.optBoolean("success")) throw Hata("API anahtarı geçersiz: ${hataMetni(dogrula)}")
-
-        ilerleme("Cloudflare hesabı bulunuyor…")
-        val hesaplar = tamam(istek(anahtar, "GET", "/accounts?per_page=5"), "Hesap listesi").optJSONArray("result")
+        ilerleme("Anahtar alındı (${anahtar.take(5)}…, ${anahtar.length} karakter). Cloudflare hesabı bulunuyor…")
+        val hesaplar = tamam(istek(anahtar, "GET", "/accounts?per_page=5"),
+            "Hesap listesi (${anahtar.take(5)}…, ${anahtar.length} karakter)").optJSONArray("result")
         if (hesaplar == null || hesaplar.length() == 0)
             throw Hata("Bu anahtarla hesap görünmüyor. Anahtarda 'Account Settings: Read' izni olmalı.")
         val hesap = hesaplar.getJSONObject(0).getString("id")
