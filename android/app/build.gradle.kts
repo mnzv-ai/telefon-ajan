@@ -13,6 +13,8 @@ android {
         targetSdk = 35
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
         versionName = "2.0." + (System.getenv("VERSION_CODE") ?: "0")
+        // Cihaz ustu OCR modeli yerel kutuphane iceriyor; sadece 64 bit ARM (tum guncel telefonlar)
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     signingConfigs {
@@ -44,4 +46,6 @@ android {
 
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // Cihaz ustu yazi okuma (Cince + Latin), model APK icinde: Google Play hizmeti gerekmez
+    implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
 }

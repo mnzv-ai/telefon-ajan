@@ -2,7 +2,7 @@ name: APK
 
 on:
   push:
-    branches: [apk]
+    branches: [apk, goz]
     paths: ["android/**", "worker-v2/src/**", ".github/workflows/apk.yml"]
   workflow_dispatch:
 
@@ -54,7 +54,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete apk-son --yes --cleanup-tag || true
-          gh release create apk-son cikti/*.apk --target "${{ github.sha }}" --prerelease \
-            --title "TelefonAjan APK (deneme ${{ github.run_number }})" \
+          # apk dali herkese acik "apk-son" surumunu gunceller; diger dallar kendi deneme surumunu
+          ETIKET=apk-son
+          if [ "${{ github.ref_name }}" != "apk" ]; then ETIKET="apk-${{ github.ref_name }}"; fi
+          gh release delete "$ETIKET" --yes --cleanup-tag || true
+          gh release create "$ETIKET" cikti/*.apk --target "${{ github.sha }}" --prerelease \
+            --title "TelefonAjan APK ${{ github.ref_name }} (deneme ${{ github.run_number }})" \
             --notes "apk dalindan otomatik derleme. Kurulum: README'deki APK bolumu."

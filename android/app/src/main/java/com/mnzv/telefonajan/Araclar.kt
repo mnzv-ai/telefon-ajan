@@ -14,6 +14,10 @@ import android.util.Base64
 import android.view.Display
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityNodeInfo
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -24,8 +28,9 @@ import java.util.concurrent.TimeUnit
 /** MCP araclari. Termux surumuyle (termux/server.py) ayni ad ve parametreler. */
 class Araclar(private val s: AjanService) {
     companion object {
-        const val SURUM = "2.0-apk"
-        const val TALIMAT = "Kullanicinin Android telefonu. Once ui_elements, gerekirse screenshot. " +
+        const val SURUM = "2.1-goz"
+        const val TALIMAT = "Kullanicinin Android telefonu. Once ui_elements; oge yok ya da eksikse ocr (ekrandaki yazilari koordinatla okur, Cince dahil); " +
+            "duzen/resim gormek gerekiyorsa screenshot. " +
             "Odeme/sifre ekranlarinda dur, kullaniciya birak. Is bitince Claude uygulamasina don."
         val TUSLAR = listOf("back", "home", "enter", "delete", "recent", "tab",
             "volume_up", "volume_down", "search", "power")
@@ -79,7 +84,9 @@ class Araclar(private val s: AjanService) {
     private fun liste(): JSONArray {
         val xy = mapOf("x" to tip("number"), "y" to tip("number"))
         return JSONArray(listOf(
-            arac("screenshot", "Telefon ekraninin goruntusunu al.", mapOf("max_height" to tip("integer")), listOf()),
+            arac("screenshot", "Telefon ekraninin goruntusunu al (varsayilan 1000 px yukseklik, JPEG kalite 60). Yazi okumak icin once ocr dene.",
+                mapOf("max_height" to tip("integer"), "quality" to tip("integer")), listOf()),
+            arac("ocr", "Ekrandaki yazilari goruntu gondermeden oku: her satir metin ve dokunma koordinatiyla (Cince/Latin). ui_elements bos kalinca kullan.", mapOf(), listOf()),
             arac("ui_elements", "Ekrandaki ogeleri metin ve koordinatlariyla listele (Cince metin dahil). Once bunu dene.", mapOf(), listOf()),
             arac("tap", "Ekran koordinatina dokun (ekran pikseli).", xy, listOf("x", "y")),
             arac("tap_text", "Metni/aciklamasi eslesen ogeye dokun.", mapOf("text" to tip("string")), listOf("text")),
@@ -99,7 +106,8 @@ class Araclar(private val s: AjanService) {
     private fun tek(t: String) = JSONArray().put(metin(t))
 
     private fun cagir(ad: String, a: JSONObject): JSONArray = when (ad) {
-        "screenshot" -> ekranGoruntusu(a.optInt("max_height", 1400))
+        "screenshot" -> ekranGoruntusu(a.optInt("max_height", 1000), a.optInt("quality", 60).coerceIn(30, 95))
+        "ocr" -> yaziOku()
         "ui_elements" -> ogeler()
         "tap" -> { dokun(a.getDouble("x"), a.getDouble("y"), 60); tek("Dokunuldu (${a.getInt("x")},${a.getInt("y")})") }
         "tap_text" -> metneDokun(a.getString("text"))
@@ -125,10 +133,17 @@ class Araclar(private val s: AjanService) {
         return b.width() to b.height()
     }
 
-    private fun ekranGoruntusu(maxH: Int): JSONArray {
+    private fun ms(t0: Long) = (System.nanoTime() - t0) / 1_000_000
+
+    /** Ekran goruntusunu yazilim bitmap'i olarak al. Sure bilgisini de dondurur. */
+    private fun yakala(): Pair<Bitmap, String> {
+        val t0 = System.nanoTime()
         var bmp: Bitmap? = null
         var hata = "ekran goruntusu alinamadi"
-        for (deneme in 0 until 4) {
+        var deneme = 0
+        var bekleme = 0L
+        while (deneme < 4) {
+            deneme++
             val bitti = CountDownLatch(1)
             s.takeScreenshot(Display.DEFAULT_DISPLAY, hemen, object : AccessibilityService.TakeScreenshotCallback {
                 override fun onSuccess(r: AccessibilityService.ScreenshotResult) {
@@ -141,24 +156,59 @@ class Araclar(private val s: AjanService) {
                 }
                 override fun onFailure(kod: Int) { hata = "ekran goruntusu hatasi (kod $kod)"; bitti.countDown() }
             })
+            val t1 = System.nanoTime()
             bitti.await(5, TimeUnit.SECONDS)
+            bekleme += ms(t1)
             if (bmp != null) break
             Thread.sleep(400) // iki goruntu arasi en az ~1/3 sn olmali
         }
-        val b = bmp ?: throw IllegalStateException(hata)
+        val b = bmp ?: throw IllegalStateException("$hata ($deneme deneme, ${ms(t0)} ms)")
+        return b to "yakalama ${ms(t0)} ms ($deneme deneme, sistem bekleme $bekleme ms)"
+    }
+
+    private fun ekranGoruntusu(maxH: Int, kalite: Int): JSONArray {
+        val (b, yakalamaNot) = yakala()
         var not = "Koordinatlar: goruntu pikseli = ekran pikseli."
         var son = b
+        val t1 = System.nanoTime()
         if (maxH in 100 until b.height) {
             val f = maxH.toDouble() / b.height
             son = Bitmap.createScaledBitmap(b, (b.width * f).toInt(), maxH, true)
             not = "Ekran ${b.width}x${b.height}. Dokunmak icin goruntu koordinatini ${"%.4f".format(java.util.Locale.US, 1 / f)} ile carp."
         }
+        val kucultme = ms(t1)
+        val t2 = System.nanoTime()
         val cikti = ByteArrayOutputStream()
-        son.compress(Bitmap.CompressFormat.JPEG, 70, cikti)
+        son.compress(Bitmap.CompressFormat.JPEG, kalite, cikti)
+        val jpeg = ms(t2)
+        val t3 = System.nanoTime()
+        val veri = Base64.encodeToString(cikti.toByteArray(), Base64.NO_WRAP)
+        val b64 = ms(t3)
+        val sure = "Telefon suresi: $yakalamaNot, kucultme $kucultme ms, jpeg $jpeg ms, base64 $b64 ms, " +
+            "boyut ${cikti.size() / 1024} KB (${son.width}x${son.height}, q$kalite)."
         return JSONArray()
-            .put(JSONObject().put("type", "image").put("mimeType", "image/jpeg")
-                .put("data", Base64.encodeToString(cikti.toByteArray(), Base64.NO_WRAP)))
-            .put(metin(not))
+            .put(JSONObject().put("type", "image").put("mimeType", "image/jpeg").put("data", veri))
+            .put(metin("$not\n$sure"))
+    }
+
+    // ---------------- yazi okuma (OCR, cihaz ustunde) ----------------
+    private val okuyucu by lazy { TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build()) }
+
+    private fun yaziOku(): JSONArray {
+        val (b, yakalamaNot) = yakala()
+        val t1 = System.nanoTime()
+        val sonuc = Tasks.await(okuyucu.process(InputImage.fromBitmap(b, 0)), 20, TimeUnit.SECONDS)
+        val okuma = ms(t1)
+        val satirlar = ArrayList<String>()
+        for (blok in sonuc.textBlocks) for (satir in blok.lines) {
+            val r = satir.boundingBox ?: continue
+            val t = satir.text.trim()
+            if (t.isEmpty()) continue
+            satirlar.add("[${satirlar.size}] $t  (${r.centerX()},${r.centerY()})")
+            if (satirlar.size >= 300) break
+        }
+        val govde = satirlar.joinToString("\n").ifEmpty { "Ekranda yazi bulunamadi." }
+        return tek("$govde\n-- Koordinatlar ekran pikseli. Telefon suresi: $yakalamaNot, okuma $okuma ms.")
     }
 
     private data class Oge(val metin: String, val aciklama: String, val kimlik: String,
