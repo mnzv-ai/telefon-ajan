@@ -16,7 +16,14 @@ class AjanService : AccessibilityService() {
             private set
     }
 
+    /** Ekran her degistiginde artar; canli mod ve "ekran oturdu mu" kontrolu icin. */
+    @Volatile var olaySurum: Long = 0
+        private set
+    @Volatile var sonOlay: Long = 0
+        private set
+
     private var baglanti: Baglanti? = null
+    private var araclar: Araclar? = null
     @Volatile private var paket: String = ""
     private var agDinleyici: ConnectivityManager.NetworkCallback? = null
 
@@ -35,12 +42,20 @@ class AjanService : AccessibilityService() {
     fun yenidenBaslat() {
         baglanti?.durdur()
         baglanti = null
+        araclar?.kapat()
+        araclar = null
         if (!Ayarlar.hazir(this)) return
-        baglanti = Baglanti({ Ayarlar.wsAdresi(this) }, Araclar(this)).also { it.baslat() }
+        val a = Araclar(this).also { araclar = it }
+        baglanti = Baglanti({ Ayarlar.wsAdresi(this) }, a).also { it.baslat() }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+        if (event == null) return
+        if (event.packageName?.toString() != packageName) {
+            olaySurum++
+            sonOlay = android.os.SystemClock.uptimeMillis()
+        }
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             event.packageName?.toString()?.let { if (it.isNotEmpty()) paket = it }
         }
     }
@@ -52,6 +67,7 @@ class AjanService : AccessibilityService() {
             try { (getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it) } catch (e: Exception) {}
         }
         baglanti?.durdur()
+        araclar?.kapat()
         aktif = null
         super.onDestroy()
     }
